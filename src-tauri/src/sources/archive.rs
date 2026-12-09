@@ -84,9 +84,9 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
         .query(&params)
         .send()
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .error_for_status()
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .json()
         .await
         .map_err(|e| format!("respuesta no válida: {e}"))?;
@@ -112,6 +112,7 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
                 seeders: 0,
                 leechers: 0,
                 date: d.publicdate.as_deref().map(parse_iso_date).unwrap_or(0),
+                score: 0.0,
                 sources: vec!["Internet Archive".into()],
                 link,
             }

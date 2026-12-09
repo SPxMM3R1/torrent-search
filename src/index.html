@@ -31,6 +31,7 @@
       <label>Tamaño máx. <input id="f-max" type="number" min="0" step="0.1" placeholder="∞" /> GB</label>
       <label>Seeders mín. <input id="f-seeds" type="number" min="0" step="1" placeholder="0" /></label>
       <label>Filtrar nombre <input id="f-texto" type="text" placeholder="p. ej. 1080p" /></label>
+      <button type="button" id="btn-relevancia" title="Ordenar: primero lo que más se parece a tu búsqueda">Mejor coincidencia</button>
       <span id="estado"></span>
     </div>
     <div id="errores"></div>
@@ -61,6 +62,10 @@
         <legend>Fuentes</legend>
         <label><input type="checkbox" id="s-knaben" /> Knaben (junta muchos índices)</label>
         <label><input type="checkbox" id="s-apibay" /> apibay (The Pirate Bay)</label>
+        <label><input type="checkbox" id="s-torrentscsv" /> Torrents-CSV (índice abierto, millones de torrents)</label>
+        <label><input type="checkbox" id="s-yts" /> YTS (películas)</label>
+        <label><input type="checkbox" id="s-nyaa" /> Nyaa (anime, música y manga)</label>
+        <label><input type="checkbox" id="s-animetosho" /> AnimeTosho (anime)</label>
         <label><input type="checkbox" id="s-archive" /> Internet Archive (contenido libre)</label>
         <label><input type="checkbox" id="s-prowlarr" /> Prowlarr (opcional)</label>
       </fieldset>

@@ -7,10 +7,19 @@ un solo `.exe` de unos 6 MB que usa WebView2 (ya viene en Windows 11).
 ## Qué hace
 
 - Busca a la vez (en paralelo) en:
-  - **Knaben**: metabuscador que junta muchos índices.
+  - **Knaben**: metabuscador que junta muchos índices (hasta 900 resultados por búsqueda).
   - **apibay**: la API de The Pirate Bay.
+  - **Torrents-CSV**: índice abierto con millones de torrents y seeders actualizados.
+  - **YTS**: películas, en todas sus calidades.
+  - **Nyaa** y **AnimeTosho**: anime (Nyaa también música y manga).
   - **Internet Archive**: solo contenido libre o de dominio público.
   - **Prowlarr** (opcional): si lo tienes instalado, pon su URL y API key en Ajustes.
+    Con Prowlarr puedes añadir cientos de indexadores más (1337x, TorrentGalaxy, EZTV, RuTracker…).
+- Los resultados van apareciendo según responde cada fuente; no hay que esperar a la más lenta.
+- Orden "Mejor coincidencia": primero lo que contiene todas las palabras buscadas
+  (sin importar acentos, puntos o guiones), y dentro de eso, lo que tiene más seeders.
+  Se descartan los resultados que apenas se parecen a la búsqueda.
+- En fuentes sin categorías, el tipo se deduce por el nombre (S01E02 → serie, FLAC → música, epub → libro…).
 - Tipos: Todo, Vídeo, Series, Música, Libros, Software, Juegos, Anime, Otros.
   Cada tipo se traduce a las categorías propias de cada fuente.
 - Une los resultados y quita los duplicados por *info hash* (si el mismo torrent
@@ -80,7 +89,7 @@ npm run tauri build
 Resultado:
 
 - `src-tauri\target\release\torrent-search.exe`
-- `src-tauri\target\release\bundle\nsis\Buscador de Torrents_0.1.0_x64-setup.exe` (instalador)
+- `src-tauri\target\release\bundle\nsis\Buscador de Torrents_0.2.0_x64-setup.exe` (instalador)
 - `src-tauri\target\release\bundle\msi\...msi`
 
 ## Si el botón Magnet no hace nada
@@ -96,7 +105,8 @@ src-tauri/src/
   lib.rs              Comandos buscar / abrir_enlace, unión y deduplicado
   model.rs            Tipos compartidos y categorías
   magnet.rs           Hashes y construcción de magnets
-  sources/            Una fuente por archivo (knaben, apibay, archive, prowlarr)
+  classify.rs         Relevancia y tipo deducido por el nombre
+  sources/            Una fuente por archivo
 ```
 
 Tests del núcleo: `cargo test --manifest-path src-tauri/Cargo.toml`

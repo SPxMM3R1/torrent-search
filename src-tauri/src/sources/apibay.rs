@@ -53,9 +53,9 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
         .query(&[("q", query), ("cat", &main.to_string())])
         .send()
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .error_for_status()
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .json()
         .await
         .map_err(|e| format!("respuesta no válida: {e}"))?;
@@ -86,6 +86,7 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
                 seeders: it.seeders.parse().unwrap_or(0),
                 leechers: it.leechers.parse().unwrap_or(0),
                 date: it.added.parse().unwrap_or(0),
+                score: 0.0,
                 sources: vec!["apibay".into()],
             })
         })

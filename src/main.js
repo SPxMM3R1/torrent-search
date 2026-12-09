@@ -1,5 +1,6 @@
 // Interfaz del buscador. Habla con el núcleo Rust mediante invoke().
 const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
 
 const $ = (id) => document.getElementById(id);
 
@@ -7,6 +8,10 @@ const $ = (id) => document.getElementById(id);
 const AJUSTES_POR_DEFECTO = {
   knaben: true,
   apibay: true,
+  torrentscsv: true,
+  yts: true,
+  nyaa: true,
+  animetosho: true,
   archive: true,
   prowlarr: false,
   prowlarr_url: "http://localhost:9696",
@@ -23,11 +28,10 @@ function cargarAjustes() {
 
 let ajustes = cargarAjustes();
 
+const FUENTES = ["knaben", "apibay", "torrentscsv", "yts", "nyaa", "animetosho", "archive", "prowlarr"];
+
 function abrirAjustes() {
-  $("s-knaben").checked = ajustes.knaben;
-  $("s-apibay").checked = ajustes.apibay;
-  $("s-archive").checked = ajustes.archive;
-  $("s-prowlarr").checked = ajustes.prowlarr;
+  for (const f of FUENTES) $(`s-${f}`).checked = ajustes[f];
   $("s-prowlarr-url").value = ajustes.prowlarr_url;
   $("s-prowlarr-key").value = ajustes.prowlarr_key;
   $("ajustes").showModal();
@@ -36,10 +40,7 @@ function abrirAjustes() {
 $("ajustes").addEventListener("close", () => {
   if ($("ajustes").returnValue !== "ok") return;
   ajustes = {
-    knaben: $("s-knaben").checked,
-    apibay: $("s-apibay").checked,
-    archive: $("s-archive").checked,
-    prowlarr: $("s-prowlarr").checked,
+    ...Object.fromEntries(FUENTES.map((f) => [f, $(`s-${f}`).checked])),
     prowlarr_url: $("s-prowlarr-url").value.trim(),
     prowlarr_key: $("s-prowlarr-key").value.trim(),
   };
@@ -50,47 +51,70 @@ $("btn-ajustes").addEventListener("click", abrirAjustes);
 
 // ---------- Búsqueda ----------
 let resultados = [];
-let orden = { col: "seeders", dir: "desc" };
+let orden = { col: "score", dir: "desc" };
+let busquedaActual = 0;
+let pendientes = []; // fuentes que aún no han respondido
+
+function mostrarErrores(errors) {
+  $("errores").textContent = errors.map((e) => `${e.source}: ${e.message}`).join("  ·  ");
+}
+
+// Cada vez que una fuente responde, el núcleo manda la lista unida hasta ese momento.
+listen("progreso", ({ payload }) => {
+  if (payload.search_id !== busquedaActual) return; // respuesta de una búsqueda anterior
+  resultados = payload.results;
+  mostrarErrores(payload.errors);
+  pendientes = payload.pending;
+  pintar();
+});
 
 $("form-busqueda").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const query = $("q").value.trim();
   if (!query) return;
 
-  const activas = ["knaben", "apibay", "archive", "prowlarr"].filter((k) => ajustes[k]);
+  const activas = FUENTES.filter((k) => ajustes[k]);
   if (activas.length === 0) {
     $("errores").textContent = "No hay ninguna fuente activa. Actívalas en Ajustes (⚙).";
     return;
   }
 
-  $("btn-buscar").disabled = true;
+  const id = ++busquedaActual;
   $("btn-buscar").textContent = "Buscando…";
   $("errores").textContent = "";
-  $("estado").textContent = "";
+  $("estado").textContent = "Buscando…";
+  resultados = [];
+  pendientes = [];
+  pintar();
 
   try {
     const r = await invoke("buscar", {
+      searchId: id,
       query,
       category: $("categoria").value,
       settings: ajustes,
     });
+    if (id !== busquedaActual) return; // ya se lanzó otra búsqueda
     resultados = r.results;
-    $("errores").textContent = r.errors
-      .map((e) => `${e.source}: ${e.message}`)
-      .join("  ·  ");
+    pendientes = [];
+    mostrarErrores(r.errors);
     pintar();
   } catch (err) {
-    $("errores").textContent = String(err);
+    if (id === busquedaActual) $("errores").textContent = String(err);
   } finally {
-    $("btn-buscar").disabled = false;
-    $("btn-buscar").textContent = "Buscar";
+    if (id === busquedaActual) $("btn-buscar").textContent = "Buscar";
   }
 });
 
 // Los filtros se aplican al momento, sin volver a buscar.
 for (const id of ["f-min", "f-max", "f-seeds", "f-texto"]) {
-  $(id).addEventListener("input", pintar);
+  $(id).addEventListener("input", () => pintar());
 }
+
+$("btn-relevancia").addEventListener("click", () => {
+  orden = { col: "score", dir: "desc" };
+  pintar();
+});
 
 // ---------- Ordenar ----------
 document.querySelectorAll("th[data-col]").forEach((th) => {
@@ -157,8 +181,13 @@ function celda(texto, clase) {
   return td;
 }
 
+// Para no repintar miles de filas, se muestran como máximo estas.
+const MAX_FILAS = 1500;
+
 function pintar() {
-  const lista = filtrar(resultados).sort(comparar);
+  const todas = filtrar(resultados).sort(comparar);
+  const lista = todas.slice(0, MAX_FILAS);
+  $("btn-relevancia").classList.toggle("activo", orden.col === "score");
 
   document.querySelectorAll("th[data-col]").forEach((th) => {
     th.classList.remove("asc", "desc");
@@ -198,9 +227,13 @@ function pintar() {
     tbody.appendChild(tr);
   }
 
+  const buscando = $("btn-buscar").textContent !== "Buscar";
   $("vacio").textContent =
-    resultados.length === 0 ? "Sin resultados." : lista.length === 0 ? "Ningún resultado pasa los filtros." : "";
-  $("estado").textContent = resultados.length
-    ? `${lista.length} de ${resultados.length} resultados`
-    : "";
+    resultados.length === 0
+      ? buscando ? "Buscando…" : "Sin resultados."
+      : todas.length === 0 ? "Ningún resultado pasa los filtros." : "";
+  let estado = resultados.length ? `${todas.length} de ${resultados.length} resultados` : "";
+  if (todas.length > MAX_FILAS) estado += ` (se muestran ${MAX_FILAS})`;
+  if (pendientes.length) estado += `${estado ? " · " : ""}esperando a: ${pendientes.join(", ")}`;
+  $("estado").textContent = estado;
 }

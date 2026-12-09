@@ -32,6 +32,8 @@ pub struct Torrent {
     pub sources: Vec<String>,
     /// Enlace magnet o, si no hay hash, enlace al .torrent.
     pub link: String,
+    /// Puntuación para el orden "Mejor coincidencia" (relevancia + seeders).
+    pub score: f64,
 }
 
 /// Fuentes activas y datos de Prowlarr, enviados desde Ajustes.
@@ -43,6 +45,14 @@ pub struct Settings {
     pub apibay: bool,
     #[serde(default = "yes")]
     pub archive: bool,
+    #[serde(default = "yes")]
+    pub torrentscsv: bool,
+    #[serde(default = "yes")]
+    pub yts: bool,
+    #[serde(default = "yes")]
+    pub nyaa: bool,
+    #[serde(default = "yes")]
+    pub animetosho: bool,
     #[serde(default)]
     pub prowlarr: bool,
     #[serde(default)]

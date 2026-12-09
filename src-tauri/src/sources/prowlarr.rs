@@ -72,9 +72,9 @@ pub async fn search(
         .timeout(std::time::Duration::from_secs(40))
         .send()
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .error_for_status()
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .json()
         .await
         .map_err(|e| format!("respuesta no válida: {e}"))?;
@@ -104,6 +104,7 @@ pub async fn search(
                 seeders: it.seeders.unwrap_or(0),
                 leechers: it.leechers.unwrap_or(0),
                 date: it.publish_date.as_deref().map(parse_iso_date).unwrap_or(0),
+                score: 0.0,
                 sources: vec![source],
             })
         })

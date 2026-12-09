@@ -64,15 +64,33 @@ impl Hit {
     }
 }
 
+/// Knaben devuelve como máximo 300 resultados por petición; pedimos varias páginas a la vez.
+const PAGE_SIZE: u32 = 300;
+
 pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> {
+    let (a, b, c) = tokio::join!(
+        page(query, cat, 0),
+        page(query, cat, PAGE_SIZE),
+        page(query, cat, 2 * PAGE_SIZE),
+    );
+    // La primera página manda: si falla, la fuente falla. Las demás son extra.
+    let mut out = a?;
+    if out.len() as u32 == PAGE_SIZE {
+        out.extend(b.unwrap_or_default());
+        out.extend(c.unwrap_or_default());
+    }
+    Ok(out)
+}
+
+async fn page(query: &str, cat: Category, from: u32) -> Result<Vec<Torrent>, String> {
     let mut body = json!({
         "search_type": "100%",
         "search_field": "title",
         "query": query,
         "order_by": "seeders",
         "order_direction": "desc",
-        "from": 0,
-        "size": 150,
+        "from": from,
+        "size": PAGE_SIZE,
         "hide_unsafe": true,
         "hide_xxx": true,
     });
@@ -86,10 +104,10 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
         .json(&body)
         .send()
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(super::describe)?
         .error_for_status()
-        .map_err(|e| e.to_string())?;
-    let text = resp.text().await.map_err(|e| e.to_string())?;
+        .map_err(super::describe)?;
+    let text = resp.text().await.map_err(super::describe)?;
     let data: Response = serde_json::from_str(&text).map_err(|e| format!("respuesta no válida: {e}"))?;
 
     Ok(data
@@ -112,6 +130,7 @@ pub async fn search(query: &str, cat: Category) -> Result<Vec<Torrent>, String> 
                 seeders: h.seeders.unwrap_or(0),
                 leechers: h.peers.unwrap_or(0),
                 date: h.date.as_deref().map(parse_iso_date).unwrap_or(0),
+                score: 0.0,
                 sources: vec![match h.tracker.as_deref() {
                     Some(t) if !t.is_empty() => format!("Knaben ({t})"),
                     _ => "Knaben".into(),
