@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buscador de Torrents</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="module" src="main.js" defer></script>
+</head>
+<body>
+  <header>
+    <form id="form-busqueda" autocomplete="off">
+      <input id="q" type="search" placeholder="¿Qué buscas?" autofocus required />
+      <select id="categoria" title="Tipo de contenido">
+        <option value="todo">Todo</option>
+        <option value="video">Vídeo</option>
+        <option value="series">Series</option>
+        <option value="musica">Música</option>
+        <option value="libros">Libros</option>
+        <option value="software">Software</option>
+        <option value="juegos">Juegos</option>
+        <option value="anime">Anime</option>
+        <option value="otros">Otros</option>
+      </select>
+      <button type="submit" id="btn-buscar">Buscar</button>
+      <button type="button" id="btn-ajustes" title="Ajustes">⚙</button>
+    </form>
+
+    <div id="filtros">
+      <label>Tamaño mín. <input id="f-min" type="number" min="0" step="0.1" placeholder="0" /> GB</label>
+      <label>Tamaño máx. <input id="f-max" type="number" min="0" step="0.1" placeholder="∞" /> GB</label>
+      <label>Seeders mín. <input id="f-seeds" type="number" min="0" step="1" placeholder="0" /></label>
+      <label>Filtrar nombre <input id="f-texto" type="text" placeholder="p. ej. 1080p" /></label>
+      <span id="estado"></span>
+    </div>
+    <div id="errores"></div>
+  </header>
+
+  <main>
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th data-col="name">Nombre</th>
+          <th data-col="size" class="num">Tamaño</th>
+          <th data-col="seeders" class="num">Seeders</th>
+          <th data-col="leechers" class="num">Leechers</th>
+          <th data-col="date" class="num">Fecha</th>
+          <th data-col="sources">Fuente</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <p id="vacio">Escribe algo y pulsa Buscar.</p>
+  </main>
+
+  <dialog id="ajustes">
+    <form method="dialog" id="form-ajustes">
+      <h2>Ajustes</h2>
+      <fieldset>
+        <legend>Fuentes</legend>
+        <label><input type="checkbox" id="s-knaben" /> Knaben (junta muchos índices)</label>
+        <label><input type="checkbox" id="s-apibay" /> apibay (The Pirate Bay)</label>
+        <label><input type="checkbox" id="s-archive" /> Internet Archive (contenido libre)</label>
+        <label><input type="checkbox" id="s-prowlarr" /> Prowlarr (opcional)</label>
+      </fieldset>
+      <fieldset>
+        <legend>Prowlarr</legend>
+        <label>URL <input type="url" id="s-prowlarr-url" placeholder="http://localhost:9696" /></label>
+        <label>API key <input type="password" id="s-prowlarr-key" placeholder="Ajustes › General › API Key" /></label>
+      </fieldset>
+      <menu>
+        <button value="cancel" formnovalidate>Cancelar</button>
+        <button value="ok" id="btn-guardar">Guardar</button>
+      </menu>
+    </form>
+  </dialog>
+</body>
+</html>
