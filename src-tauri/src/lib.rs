@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
 
-use model::{Category, SearchResponse, Settings, SourceError, Torrent};
+use model::{Category, SearchResponse, Settings, SourceError, SourceStat, Torrent};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use tauri_plugin_opener::OpenerExt;
@@ -23,6 +23,8 @@ struct Progress {
     search_id: u64,
     results: Vec<Torrent>,
     errors: Vec<SourceError>,
+    stats: Vec<SourceStat>,
+    kinds: Vec<Option<Category>>,
     pending: Vec<String>,
 }
 
@@ -135,7 +137,7 @@ async fn buscar(
 ) -> SearchResponse {
     let q = query.trim().to_string();
     if q.is_empty() {
-        return SearchResponse { results: vec![], errors: vec![] };
+        return SearchResponse { results: vec![], errors: vec![], stats: vec![], kinds: vec![] };
     }
 
     // Lanzamos todas las fuentes a la vez y vamos recogiendo según terminan.
@@ -145,29 +147,47 @@ async fn buscar(
     for (name, fut) in tasks {
         let tx = tx.clone();
         tauri::async_runtime::spawn(async move {
-            let _ = tx.send((name, fut.await));
+            let start = std::time::Instant::now();
+            let res = fut.await;
+            let _ = tx.send((name, res, start.elapsed().as_millis() as u64));
         });
     }
     drop(tx);
 
     let mut lists: Vec<Vec<Torrent>> = Vec::new();
     let mut errors: Vec<SourceError> = Vec::new();
+    let mut stats: Vec<SourceStat> = Vec::new();
     let mut results = Vec::new();
+    let mut kinds = Vec::new();
 
-    while let Some((name, res)) = rx.recv().await {
+    while let Some((name, res, ms)) = rx.recv().await {
         pending.retain(|p| p != name);
         match res {
-            Ok(list) => lists.push(list),
-            Err(message) => errors.push(SourceError { source: name.to_string(), message }),
+            Ok(list) => {
+                stats.push(SourceStat { source: name.to_string(), ms, count: list.len(), ok: true });
+                lists.push(list);
+            }
+            Err(message) => {
+                stats.push(SourceStat { source: name.to_string(), ms, count: 0, ok: false });
+                errors.push(SourceError { source: name.to_string(), message });
+            }
         }
         results = rank(&q, merge(lists.clone()));
+        kinds = results.iter().map(|t| classify::guess(&t.name)).collect();
         let _ = app.emit(
             "progreso",
-            Progress { search_id, results: results.clone(), errors: errors.clone(), pending: pending.clone() },
+            Progress {
+                search_id,
+                results: results.clone(),
+                errors: errors.clone(),
+                stats: stats.clone(),
+                kinds: kinds.clone(),
+                pending: pending.clone(),
+            },
         );
     }
 
-    SearchResponse { results, errors }
+    SearchResponse { results, errors, stats, kinds }
 }
 
 /// Abre un magnet (o un .torrent) con el programa que tenga asignado el sistema,
