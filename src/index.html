@@ -8,52 +8,171 @@
   <script type="module" src="main.js" defer></script>
 </head>
 <body>
-  <header>
-    <form id="form-busqueda" autocomplete="off">
-      <input id="q" type="search" placeholder="¿Qué buscas?" autofocus required />
-      <select id="categoria" title="Tipo de contenido">
-        <option value="todo">Todo</option>
-        <option value="video">Vídeo</option>
-        <option value="series">Series</option>
-        <option value="musica">Música</option>
-        <option value="libros">Libros</option>
-        <option value="software">Software</option>
-        <option value="juegos">Juegos</option>
-        <option value="anime">Anime</option>
-        <option value="otros">Otros</option>
-      </select>
-      <button type="submit" id="btn-buscar">Buscar</button>
-      <button type="button" id="btn-ajustes" title="Ajustes">⚙</button>
-    </form>
-
-    <div id="filtros">
-      <label>Tamaño mín. <input id="f-min" type="number" min="0" step="0.1" placeholder="0" /> GB</label>
-      <label>Tamaño máx. <input id="f-max" type="number" min="0" step="0.1" placeholder="∞" /> GB</label>
-      <label>Seeders mín. <input id="f-seeds" type="number" min="0" step="1" placeholder="0" /></label>
-      <label>Filtrar nombre <input id="f-texto" type="text" placeholder="p. ej. 1080p" /></label>
-      <button type="button" id="btn-relevancia" title="Ordenar: primero lo que más se parece a tu búsqueda">Mejor coincidencia</button>
-      <span id="estado"></span>
+  <header id="cabecera">
+    <div class="marca">
+      <div class="logo" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v10m0 0l-4-4m4 4l4-4M5 17v3h14v-3"/></svg>
+      </div>
+      <span>Buscador</span>
     </div>
-    <div id="errores"></div>
+    <form id="form-busqueda" autocomplete="off">
+      <label class="caja-busqueda">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+        <input id="q" type="search" placeholder="¿Qué buscas?" aria-label="Buscar" autofocus required />
+        <kbd>Ctrl K</kbd>
+      </label>
+      <button type="submit" id="btn-buscar" class="primario">Buscar</button>
+      <button type="button" id="btn-ajustes" class="icono" aria-label="Ajustes" title="Ajustes">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+      </button>
+    </form>
   </header>
 
-  <main>
-    <table id="tabla">
-      <thead>
-        <tr>
-          <th data-col="name">Nombre</th>
-          <th data-col="size" class="num">Tamaño</th>
-          <th data-col="seeders" class="num">Seeders</th>
-          <th data-col="leechers" class="num">Leechers</th>
-          <th data-col="date" class="num">Fecha</th>
-          <th data-col="sources">Fuente</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-    <p id="vacio">Escribe algo y pulsa Buscar.</p>
-  </main>
+  <nav id="tipos" aria-label="Tipo de contenido">
+    <button type="button" data-cat="todo">Todo <span></span></button>
+    <button type="button" data-cat="video">Vídeo <span></span></button>
+    <button type="button" data-cat="series">Series <span></span></button>
+    <button type="button" data-cat="musica">Música <span></span></button>
+    <button type="button" data-cat="libros">Libros <span></span></button>
+    <button type="button" data-cat="software">Software <span></span></button>
+    <button type="button" data-cat="juegos">Juegos <span></span></button>
+    <button type="button" data-cat="anime">Anime <span></span></button>
+    <button type="button" data-cat="otros">Otros <span></span></button>
+  </nav>
+
+  <div id="cuerpo">
+    <aside id="lateral">
+      <section>
+        <h2>Tamaño</h2>
+        <div id="mini-histo" class="mini-histo" aria-hidden="true"></div>
+        <div class="fila">
+          <label>Mín. (GB)<input id="f-min" type="number" min="0" step="0.1" placeholder="0" /></label>
+          <label>Máx. (GB)<input id="f-max" type="number" min="0" step="0.1" placeholder="∞" /></label>
+        </div>
+      </section>
+      <section>
+        <h2>Seeders mínimos</h2>
+        <div class="segmentado" id="seeds-rapidos">
+          <button type="button" data-v="0">0</button>
+          <button type="button" data-v="5">5</button>
+          <button type="button" data-v="20">20</button>
+          <button type="button" data-v="100">100</button>
+        </div>
+        <input id="f-seeds" type="number" min="0" step="1" placeholder="otro valor" aria-label="Seeders mínimos" />
+      </section>
+      <section>
+        <h2>Filtrar nombre</h2>
+        <input id="f-texto" type="text" placeholder="p. ej. 1080p -cam" aria-label="Filtrar por nombre" />
+        <p class="ayuda">Pon un guion delante para excluir una palabra.</p>
+      </section>
+      <section>
+        <h2>Fuentes</h2>
+        <div id="lista-fuentes" class="lista-fuentes"></div>
+      </section>
+      <section>
+        <h2>Búsquedas recientes</h2>
+        <div id="recientes" class="recientes"></div>
+      </section>
+      <button type="button" id="btn-limpiar" class="secundario">Limpiar filtros</button>
+    </aside>
+
+    <main id="principal">
+      <div id="kpis" class="kpis">
+        <div class="kpi"><div class="et">Resultados únicos</div><div class="valor" id="k-unicos">—</div><div class="sub" id="k-unicos-sub">&nbsp;</div></div>
+        <div class="kpi"><div class="et">Duplicados unidos</div><div class="valor" id="k-dup">—</div><div class="sub">mismo info hash</div></div>
+        <div class="kpi"><div class="et">Seeders totales</div><div class="valor" id="k-seeds">—</div><div class="sub" id="k-seeds-sub">&nbsp;</div></div>
+        <div class="kpi"><div class="et">Tamaño mediano</div><div class="valor" id="k-tam">—</div><div class="sub" id="k-tam-sub">&nbsp;</div></div>
+        <div class="kpi"><div class="et">Tiempo de búsqueda</div><div class="valor" id="k-tiempo">—</div><div class="sub" id="k-tiempo-sub">&nbsp;</div></div>
+      </div>
+
+      <div id="estado-fuentes" class="estado-fuentes"></div>
+
+      <div class="graficas">
+        <section class="tarjeta">
+          <h2>Distribución de tamaños</h2>
+          <div id="histo" class="histo"></div>
+          <div id="histo-et" class="histo-et"></div>
+          <p class="ayuda">En azul: dentro del filtro de tamaño actual.</p>
+        </section>
+        <section class="tarjeta">
+          <h2>Salud de los torrents</h2>
+          <div id="salud-barra" class="salud-barra"></div>
+          <div id="salud-leyenda" class="salud-leyenda"></div>
+          <p class="ayuda" id="salud-resumen"></p>
+        </section>
+      </div>
+
+      <section class="tarjeta tabla-tarjeta">
+        <div class="tabla-cab">
+          <h2>Resultados</h2>
+          <span id="estado" class="tenue"></span>
+          <button type="button" id="btn-relevancia" class="secundario" title="Ordenar: primero lo que más se parece a tu búsqueda">Mejor coincidencia</button>
+        </div>
+        <div class="tabla-caja">
+          <table id="tabla">
+            <thead>
+              <tr>
+                <th data-col="name" scope="col">Nombre</th>
+                <th data-col="size" scope="col" class="num">Tamaño</th>
+                <th data-col="seeders" scope="col">Seeders / Leechers</th>
+                <th data-col="date" scope="col">Fecha</th>
+                <th data-col="sources" scope="col">Fuentes</th>
+                <th scope="col"><span class="oculto">Acción</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <p id="vacio">Escribe algo y pulsa Buscar.</p>
+        </div>
+        <div class="tabla-pie">
+          <button type="button" id="btn-mas" class="secundario" hidden>Mostrar más</button>
+          <span class="tenue derecha">Doble clic en una fila abre el magnet</span>
+        </div>
+      </section>
+    </main>
+
+    <aside id="detalle" aria-label="Detalle del resultado">
+      <button type="button" id="btn-cerrar-detalle" class="icono cerrar" aria-label="Cerrar detalle">×</button>
+      <div id="detalle-vacio" class="detalle-vacio">Selecciona un resultado para ver su salud, su hash y las fuentes donde aparece.</div>
+      <div id="detalle-contenido" hidden>
+        <div class="tenue mayus">Seleccionado</div>
+        <h2 id="d-nombre"></h2>
+        <div class="d-salud">
+          <div id="d-anillo" class="anillo"><div><b id="d-puntos"></b><span>salud</span></div></div>
+          <p id="d-texto"></p>
+        </div>
+        <div class="d-datos">
+          <div><span>Tamaño</span><b id="d-tam"></b></div>
+          <div><span>Ratio S/L</span><b id="d-ratio"></b></div>
+          <div><span>Seeders</span><b id="d-seeds"></b></div>
+          <div><span>Leechers</span><b id="d-leech"></b></div>
+          <div><span>Publicado</span><b id="d-fecha"></b></div>
+          <div><span>Trackers</span><b id="d-trackers"></b></div>
+        </div>
+        <div class="d-bloque">
+          <div class="tenue">Info hash</div>
+          <div id="d-hash" class="hash"></div>
+        </div>
+        <div class="d-bloque">
+          <div class="tenue">Encontrado en</div>
+          <div id="d-fuentes"></div>
+        </div>
+        <div class="d-acciones">
+          <button type="button" id="d-abrir" class="primario grande">Abrir en el cliente de torrents</button>
+          <div class="fila">
+            <button type="button" id="d-copiar-magnet" class="secundario">Copiar magnet</button>
+            <button type="button" id="d-copiar-hash" class="secundario">Copiar hash</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer id="pie">
+    <span id="pie-fuentes"></span>
+    <span id="pie-errores" class="error"></span>
+    <span id="pie-tiempo" class="derecha"></span>
+  </footer>
 
   <dialog id="ajustes">
     <form method="dialog" id="form-ajustes">
@@ -63,6 +182,7 @@
         <label><input type="checkbox" id="s-knaben" /> Knaben (junta muchos índices)</label>
         <label><input type="checkbox" id="s-apibay" /> apibay (The Pirate Bay)</label>
         <label><input type="checkbox" id="s-torrentscsv" /> Torrents-CSV (índice abierto, millones de torrents)</label>
+        <label><input type="checkbox" id="s-x1337" /> 1337x (índice general, muy completo)</label>
         <label><input type="checkbox" id="s-yts" /> YTS (películas)</label>
         <label><input type="checkbox" id="s-nyaa" /> Nyaa (anime, música y manga)</label>
         <label><input type="checkbox" id="s-animetosho" /> AnimeTosho (anime)</label>
@@ -75,10 +195,12 @@
         <label>API key <input type="password" id="s-prowlarr-key" placeholder="Ajustes › General › API Key" /></label>
       </fieldset>
       <menu>
-        <button value="cancel" formnovalidate>Cancelar</button>
-        <button value="ok" id="btn-guardar">Guardar</button>
+        <button value="cancel" formnovalidate class="secundario">Cancelar</button>
+        <button value="ok" id="btn-guardar" class="primario">Guardar</button>
       </menu>
     </form>
   </dialog>
+
+  <div id="aviso" role="status" aria-live="polite"></div>
 </body>
 </html>

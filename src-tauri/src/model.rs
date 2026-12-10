@@ -74,8 +74,23 @@ pub struct SourceError {
     pub message: String,
 }
 
+/// Cómo le fue a cada fuente en una búsqueda: tiempo de respuesta y resultados.
+#[derive(Debug, Clone, Serialize)]
+pub struct SourceStat {
+    pub source: String,
+    /// Milisegundos que tardó en responder (o en fallar).
+    pub ms: u64,
+    /// Resultados que devolvió, antes de unir duplicados.
+    pub count: usize,
+    pub ok: bool,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct SearchResponse {
     pub results: Vec<Torrent>,
     pub errors: Vec<SourceError>,
+    /// Una entrada por fuente que ya respondió.
+    pub stats: Vec<SourceStat>,
+    /// Tipo deducido por el nombre de cada resultado (mismo orden que `results`).
+    pub kinds: Vec<Option<Category>>,
 }
