@@ -409,7 +409,7 @@ function pintarGraficas(filtrados) {
 
   const porNivel = NIVELES.map((n) => filtrados.filter((t) => nivel(t) === n).length);
   $("salud-barra").replaceChildren(
-    ...NIVELES.map((n, i) => (porNivel[i] ? el("div", { style: { flex: porNivel[i], background: n.color } }) : null)),
+    ...NIVELES.map((n, i) => (porNivel[i] ? el("div", { style: { flex: porNivel[i], background: n.color } }) : null)).filter(Boolean),
   );
   $("salud-leyenda").replaceChildren(
     ...NIVELES.map((n, i) =>
@@ -554,6 +554,8 @@ function activar(clave) {
 const claveDe = (t) => t.info_hash || t.link;
 
 async function abrir(t) {
+  // Si está activado, el magnet va directo a qBittorrent (ver extras.js).
+  if (window.enviarAQbit && (await window.enviarAQbit(t, { soloDirecto: true }))) return;
   try {
     await invoke("abrir_enlace", { link: t.link });
   } catch (err) {
@@ -691,6 +693,8 @@ function pintarDetalle() {
   );
   $("d-copiar-hash").disabled = !t.info_hash;
   $("d-abrir").textContent = t.link.startsWith("magnet:") ? "Abrir en el cliente de torrents" : "Descargar .torrent";
+  // Vista previa y botón de qBittorrent (extras.js).
+  document.dispatchEvent(new CustomEvent("detalle-mostrado", { detail: t }));
 }
 
 $("d-abrir").addEventListener("click", () => actual && abrir(actual));
@@ -706,6 +710,7 @@ async function copiar(texto, msg) {
   }
 }
 
+window.aviso = (texto) => aviso(texto);
 let avisoTimer = 0;
 function aviso(texto) {
   $("aviso").textContent = texto;

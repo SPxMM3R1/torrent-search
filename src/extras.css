@@ -1,0 +1,57 @@
+/* Vista previa, qBittorrent y actualizaciones (extras.js). */
+
+.ok-texto { color: var(--excelente); font-size: 12px; }
+.fila.centrada { align-items: center; }
+.fila.centrada > button { flex: 0 0 auto; }
+
+/* ---------- Ficha de película/serie ---------- */
+.ficha { display: flex; flex-direction: column; gap: 10px; background: #1a1d23; border-radius: 10px; padding: 12px; margin-top: -4px; }
+.ficha-cab { display: flex; gap: 12px; align-items: flex-start; }
+.poster { width: 92px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 6px; background: #22262e; flex-shrink: 0; }
+.ficha-datos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ficha-datos > b { font-size: 15px; line-height: 1.3; }
+.ficha-datos .chip { align-self: flex-start; }
+.nota { display: flex; align-items: baseline; gap: 4px; }
+.nota b { font-size: 18px; }
+.estrella { color: #f5c518; font-size: 15px; }
+.sinopsis { margin: 0; font-size: 13px; line-height: 1.5; color: var(--suave); display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+.sinopsis:hover { -webkit-line-clamp: unset; }
+.reparto { line-height: 1.5; }
+.enlaces > button { flex: 0 0 auto; }
+.ficha-cargando { padding: 6px 0; }
+
+/* ---------- Botón de descargas ---------- */
+#btn-descargas { position: relative; }
+.insignia {
+  position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 9px; background: var(--acento); color: #fff; font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- Ventana de descargas ---------- */
+dialog.descargas { width: min(760px, 94vw); max-height: 80vh; display: none; flex-direction: column; gap: 10px; }
+dialog.descargas[open] { display: flex; }
+.desc-cab { display: flex; align-items: center; gap: 12px; }
+.desc-cab h2 { margin: 0; }
+.desc-cab .icono { margin-left: auto; width: 32px; height: 32px; font-size: 18px; }
+.desc-lista { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.desc { background: #1a1d23; border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.desc-fila { display: flex; align-items: center; gap: 10px; }
+.desc-fila > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.desc-fila > span:first-child { flex: 1; min-width: 0; }
+.desc-barra { height: 6px; background: #22262e; border-radius: 3px; overflow: hidden; }
+.desc-barra div { height: 100%; border-radius: 3px; transition: width .4s; }
+.desc-botones { display: flex; gap: 6px; }
+.desc-botones .secundario { padding: 3px 9px; font-size: 12px; }
+
+/* ---------- Aviso de actualización ---------- */
+.banner {
+  display: flex; align-items: center; gap: 12px; padding: 8px 20px;
+  background: var(--acento-fondo); border-bottom: 1px solid #2c4372; font-size: 13px;
+}
+.banner .primario { height: 30px; border-radius: 6px; padding: 0 14px; }
+#ba-texto { flex: 1; min-width: 0; }
+.cerrar-banner { width: 30px; height: 30px; font-size: 16px; }
+.ba-barra { width: 160px; height: 6px; background: #22262e; border-radius: 3px; overflow: hidden; }
+.ba-barra div { height: 100%; width: 0; background: var(--acento); transition: width .2s; }
+#ajustes { max-height: 92vh; overflow-y: auto; }
