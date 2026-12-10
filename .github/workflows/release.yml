@@ -1,0 +1,72 @@
+name: Publicar versión
+
+# Crea una versión nueva en GitHub Releases. La app instalada la detecta sola
+# (Ajustes › Actualizaciones) y se actualiza con un clic.
+#
+# Uso: pestaña Actions › "Publicar versión" › Run workflow › escribe la versión (p. ej. 0.3.0).
+# Necesita el secreto TAURI_SIGNING_PRIVATE_KEY (clave privada de firma de actualizaciones).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versión nueva (p. ej. 0.3.0), mayor que la actual"
+        required: true
+      notas:
+        description: "Qué cambia en esta versión (opcional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Poner el número de versión
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "La versión debe tener la forma 1.2.3" >&2; exit 1
+          fi
+          node -e '
+            const fs = require("fs");
+            for (const f of ["src-tauri/tauri.conf.json", "package.json"]) {
+              const j = JSON.parse(fs.readFileSync(f, "utf8"));
+              j.version = process.env.VERSION;
+              fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n");
+            }'
+          sed -i "0,/^version = \".*\"/s//version = \"$VERSION\"/" src-tauri/Cargo.toml
+
+      - name: Compilar, firmar y publicar
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          tagName: v${{ inputs.version }}
+          releaseName: Buscador de Torrents ${{ inputs.version }}
+          releaseBody: ${{ inputs.notas }}
+          releaseDraft: false
+          prerelease: false
+          includeUpdaterJson: true
+          args: --config {"bundle":{"createUpdaterArtifacts":true}}

@@ -100,15 +100,53 @@ Resultado:
 Windows tiene que saber qué programa abre los enlaces `magnet:`. En qBittorrent:
 *Herramientas › Opciones › Comportamiento › "Asociar qBittorrent a los enlaces magnet"*.
 
+## Vista previa de películas y series
+
+Al seleccionar un resultado de vídeo, el panel de detalle muestra el póster, la nota de IMDb,
+el reparto y la sinopsis (en español si hay artículo en Wikipedia). No necesita ninguna cuenta
+ni API key: los datos salen del catálogo público Cinemeta (datos de IMDb) y de Wikidata/Wikipedia.
+
+## Enviar a qBittorrent y ver las descargas
+
+1. En qBittorrent: *Herramientas › Opciones › Interfaz web* → activa la interfaz web
+   (puerto 8080 por defecto) y pon un usuario y contraseña. Si marcas
+   *"Omitir autenticación para clientes en localhost"* no hace falta ninguno de los dos.
+2. En la app: *Ajustes › qBittorrent* → marca *Conectar con qBittorrent*, pon los datos y pulsa
+   *Probar conexión*.
+
+Aparecen el botón *Enviar a qBittorrent* en el detalle y el botón de descargas (flecha) en la
+cabecera, con el progreso, la velocidad y el tiempo restante; puedes pausar, reanudar o quitar
+(sin borrar archivos). Si marcas *El botón Magnet envía directamente a qBittorrent*, el botón
+Magnet de la tabla también lo envía por ahí. Funciona con qBittorrent 4.x y 5.x.
+
+## Actualizaciones automáticas
+
+La app comprueba al abrirse si hay una versión nueva en GitHub Releases y ofrece
+*Actualizar y reiniciar*. Las actualizaciones van firmadas: la app solo instala las que
+estén firmadas con la clave del proyecto.
+
+**Configuración (una sola vez):** en GitHub, *Settings › Secrets and variables › Actions ›
+New repository secret*, crea `TAURI_SIGNING_PRIVATE_KEY` con el contenido de la clave privada
+de firma. Guárdala también en un lugar seguro: si se pierde, las apps ya instaladas no podrán
+actualizarse solas.
+
+**Publicar una versión:** pestaña *Actions › Publicar versión › Run workflow*, escribe el número
+(p. ej. `0.3.0`, mayor que el actual) y, si quieres, las notas. El workflow compila, firma, crea
+la release `v0.3.0` con el instalador y el `latest.json` que leen las apps instaladas.
+
 ## Estructura
 
 ```
 src/                  Interfaz (HTML, CSS, JS sin frameworks)
+  extras.js/.css      Vista previa, descargas de qBittorrent y aviso de actualización
 src-tauri/src/
   lib.rs              Comandos buscar / abrir_enlace, unión y deduplicado
   model.rs            Tipos compartidos y categorías
   magnet.rs           Hashes y construcción de magnets
   classify.rs         Relevancia y tipo deducido por el nombre
+  preview.rs          Vista previa: póster, nota y sinopsis (Cinemeta + Wikipedia)
+  qbit.rs             Conexión con la interfaz web de qBittorrent
+  update.rs           Actualizaciones automáticas (GitHub Releases)
   sources/            Una fuente por archivo
 ```
 

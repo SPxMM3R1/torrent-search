@@ -5,9 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buscador de Torrents</title>
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="extras.css" />
   <script type="module" src="main.js" defer></script>
+  <script type="module" src="extras.js" defer></script>
 </head>
 <body>
+  <div id="banner-actualizacion" class="banner" role="status" hidden>
+    <span id="ba-texto"></span>
+    <div id="ba-barra" class="ba-barra" hidden><div></div></div>
+    <button type="button" id="ba-instalar" class="primario">Actualizar y reiniciar</button>
+    <button type="button" id="ba-cerrar" class="icono cerrar-banner" aria-label="Más tarde" title="Más tarde">×</button>
+  </div>
   <header id="cabecera">
     <div class="marca">
       <div class="logo" aria-hidden="true">
@@ -22,6 +30,10 @@
         <kbd>Ctrl K</kbd>
       </label>
       <button type="submit" id="btn-buscar" class="primario">Buscar</button>
+      <button type="button" id="btn-descargas" class="icono" aria-label="Descargas de qBittorrent" title="Descargas de qBittorrent" hidden>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M4 20h16"/></svg>
+        <span id="descargas-n" class="insignia" hidden></span>
+      </button>
       <button type="button" id="btn-ajustes" class="icono" aria-label="Ajustes" title="Ajustes">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
       </button>
@@ -137,6 +149,7 @@
       <div id="detalle-contenido" hidden>
         <div class="tenue mayus">Seleccionado</div>
         <h2 id="d-nombre"></h2>
+        <div id="d-ficha" class="ficha" hidden></div>
         <div class="d-salud">
           <div id="d-anillo" class="anillo"><div><b id="d-puntos"></b><span>salud</span></div></div>
           <p id="d-texto"></p>
@@ -159,6 +172,7 @@
         </div>
         <div class="d-acciones">
           <button type="button" id="d-abrir" class="primario grande">Abrir en el cliente de torrents</button>
+          <button type="button" id="d-qbit" class="secundario" hidden>Enviar a qBittorrent</button>
           <div class="fila">
             <button type="button" id="d-copiar-magnet" class="secundario">Copiar magnet</button>
             <button type="button" id="d-copiar-hash" class="secundario">Copiar hash</button>
@@ -194,11 +208,44 @@
         <label>URL <input type="url" id="s-prowlarr-url" placeholder="http://localhost:9696" /></label>
         <label>API key <input type="password" id="s-prowlarr-key" placeholder="Ajustes › General › API Key" /></label>
       </fieldset>
+      <fieldset>
+        <legend>qBittorrent (interfaz web en tu equipo)</legend>
+        <label><input type="checkbox" id="s-qbit" /> Conectar con qBittorrent</label>
+        <label><input type="checkbox" id="s-qbit-directo" /> El botón Magnet envía directamente a qBittorrent</label>
+        <label>Dirección <input type="url" id="s-qbit-url" placeholder="http://localhost:8080" /></label>
+        <div class="fila">
+          <label>Usuario <input type="text" id="s-qbit-user" placeholder="admin" autocomplete="off" /></label>
+          <label>Contraseña <input type="password" id="s-qbit-pass" autocomplete="off" /></label>
+        </div>
+        <div class="fila centrada">
+          <button type="button" id="s-qbit-probar" class="secundario">Probar conexión</button>
+          <span id="s-qbit-estado" class="tenue"></span>
+        </div>
+        <p class="ayuda">Actívala en qBittorrent: Herramientas › Opciones › Interfaz web. Si marcas allí «Omitir autenticación para clientes en localhost», no hace falta usuario ni contraseña.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Actualizaciones</legend>
+        <label><input type="checkbox" id="s-auto-update" /> Buscar actualizaciones al abrir la app</label>
+        <div class="fila centrada">
+          <button type="button" id="s-buscar-update" class="secundario">Buscar ahora</button>
+          <span id="s-version" class="tenue"></span>
+        </div>
+      </fieldset>
       <menu>
         <button value="cancel" formnovalidate class="secundario">Cancelar</button>
         <button value="ok" id="btn-guardar" class="primario">Guardar</button>
       </menu>
     </form>
+  </dialog>
+
+  <dialog id="descargas" class="descargas">
+    <div class="desc-cab">
+      <h2>Descargas en qBittorrent</h2>
+      <span id="desc-resumen" class="tenue"></span>
+      <button type="button" id="desc-cerrar" class="icono" aria-label="Cerrar">×</button>
+    </div>
+    <p id="desc-error" class="error" hidden></p>
+    <div id="desc-lista" class="desc-lista"></div>
   </dialog>
 
   <div id="aviso" role="status" aria-live="polite"></div>

@@ -4,7 +4,10 @@
 mod classify;
 mod magnet;
 mod model;
+mod preview;
+mod qbit;
 mod sources;
+mod update;
 
 use std::collections::HashMap;
 use std::future::Future;
@@ -210,7 +213,19 @@ fn abrir_enlace(app: tauri::AppHandle, link: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![buscar, abrir_enlace])
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .invoke_handler(tauri::generate_handler![
+            buscar,
+            abrir_enlace,
+            preview::vista_previa,
+            qbit::qbit_probar,
+            qbit::qbit_enviar,
+            qbit::qbit_lista,
+            qbit::qbit_accion,
+            update::version_app,
+            update::buscar_actualizacion,
+            update::instalar_actualizacion,
+        ])
         .run(tauri::generate_context!())
         .expect("error al iniciar la aplicación");
 }
