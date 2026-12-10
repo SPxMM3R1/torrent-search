@@ -8,6 +8,7 @@ pub mod knaben;
 pub mod nyaa;
 pub mod prowlarr;
 pub mod torrentscsv;
+pub mod x1337;
 pub mod yts;
 
 use std::sync::OnceLock;
