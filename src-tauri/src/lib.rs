@@ -206,11 +206,24 @@ fn abrir_enlace(app: tauri::AppHandle, link: String) -> Result<(), String> {
         .map_err(|e| format!("no se pudo abrir: {e}. ¿Tienes un cliente de torrents instalado?"))
 }
 
+/// Muestra una notificación de escritorio (la usan las alertas de búsquedas guardadas).
+#[tauri::command]
+fn notificar(app: tauri::AppHandle, titulo: String, cuerpo: String) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    app.notification()
+        .builder()
+        .title(titulo)
+        .body(cuerpo)
+        .show()
+        .map_err(|e| format!("no se pudo mostrar la notificación: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![buscar, abrir_enlace])
+        .plugin(tauri_plugin_notification::init())
+        .invoke_handler(tauri::generate_handler![buscar, abrir_enlace, notificar])
         .run(tauri::generate_context!())
         .expect("error al iniciar la aplicación");
 }

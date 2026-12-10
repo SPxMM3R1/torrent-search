@@ -1,4 +1,18 @@
 // Interfaz del buscador. Habla con el núcleo Rust mediante invoke().
+import {
+  iniciarBiblioteca,
+  registrarBusqueda,
+  anotarResultados,
+  recientes,
+  esFavorito,
+  alternarFavorito,
+  crearAlerta,
+  tieneAlerta,
+  parseFiltros,
+  pasaFiltros,
+  NOMBRE_CAT,
+} from "./biblioteca.js";
+
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 
@@ -10,6 +24,7 @@ function el(tag, props = {}, ...hijos) {
     if (k === "style") Object.assign(e.style, v);
     else if (k === "class") e.className = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k.includes("-")) e.setAttribute(k, v);
     else e[k] = v;
   }
   e.append(...hijos.filter((h) => h !== null && h !== undefined));
@@ -95,6 +110,8 @@ let fuentesBuscadas = []; // claves activas al lanzar la búsqueda
 let horaBusqueda = null;
 let seleccionado = null; // info_hash o link del resultado elegido
 let limite = 200;
+let nuevosVista = new Set(); // resultados nuevos de la alerta que se está viendo
+let consultaActual = null; // { q, cat } de la búsqueda en pantalla
 
 function aplicar(p) {
   resultados = p.results || [];
@@ -112,7 +129,7 @@ listen("progreso", ({ payload }) => {
   pintar();
 });
 
-async function buscar() {
+async function buscar({ desdeAlerta = false } = {}) {
   const query = $("q").value.trim();
   if (!query) return;
 
@@ -122,8 +139,11 @@ async function buscar() {
     return;
   }
 
-  guardarReciente(query);
+  registrarBusqueda(query, categoria);
   const id = ++busquedaActual;
+  const cat = categoria;
+  if (!desdeAlerta) nuevosVista = new Set();
+  consultaActual = { q: query, cat };
   buscando = true;
   fuentesBuscadas = activas;
   inicio = performance.now();
@@ -144,6 +164,7 @@ async function buscar() {
     if (id !== busquedaActual) return; // ya se lanzó otra búsqueda
     aplicar(r);
     pendientes = [];
+    anotarResultados(query, cat, resultados.length);
   } catch (err) {
     if (id === busquedaActual) errores = [{ source: "Búsqueda", message: String(err) }];
   } finally {
@@ -190,36 +211,66 @@ function pintarTipos() {
   });
 }
 
-// ---------- Recientes ----------
-function recientes() {
-  try {
-    return JSON.parse(localStorage.getItem("recientes") || "[]");
-  } catch {
-    return [];
-  }
-}
-
-function guardarReciente(q) {
-  const lista = [q, ...recientes().filter((x) => x.toLowerCase() !== q.toLowerCase())].slice(0, 6);
-  localStorage.setItem("recientes", JSON.stringify(lista));
-}
-
+// ---------- Recientes, historial, favoritos y alertas ----------
 function pintarRecientes() {
   const lista = recientes();
   $("recientes").replaceChildren(
     ...(lista.length
-      ? lista.map((q) =>
+      ? lista.map((x) =>
           el("button", {
             type: "button",
-            textContent: q,
-            onclick: () => {
-              $("q").value = q;
-              buscar();
-            },
+            textContent: x.q,
+            title: `${NOMBRE_CAT[x.cat] || x.cat}${x.n !== null ? ` · ${num(x.n)} resultados` : ""}`,
+            onclick: () => cargarBusqueda({ q: x.q, cat: x.cat }),
           }),
         )
       : [el("p", { class: "ayuda", textContent: "Aún no has buscado nada." })]),
   );
+}
+
+const CAMPOS_FILTRO = { min: "f-min", max: "f-max", seeds: "f-seeds", texto: "f-texto" };
+
+function filtrosCrudos() {
+  return Object.fromEntries(Object.entries(CAMPOS_FILTRO).map(([k, id]) => [k, $(id).value.trim()]));
+}
+
+/** Pone una búsqueda en pantalla (desde el historial o una alerta) y la lanza. */
+function cargarBusqueda({ q, cat = "todo", filtros: f = null, nuevos = null }) {
+  $("q").value = q;
+  categoria = cat;
+  if (f) for (const [k, id] of Object.entries(CAMPOS_FILTRO)) $(id).value = f[k] || "";
+  nuevosVista = nuevos || new Set();
+  buscar({ desdeAlerta: !!nuevos });
+}
+
+$("btn-alerta-actual").addEventListener("click", () => {
+  if (!consultaActual) return;
+  crearAlerta(consultaActual.q, consultaActual.cat, filtrosCrudos());
+  pintar();
+});
+
+function pintarBotonAlerta() {
+  const b = $("btn-alerta-actual");
+  b.hidden = !consultaActual;
+  const ya = consultaActual && tieneAlerta(consultaActual.q, consultaActual.cat);
+  b.disabled = !!ya;
+  b.textContent = ya ? "🔔 Alerta activa" : "🔔 Avisarme de novedades";
+}
+
+function botonEstrella(t, clase = "estrella") {
+  const fav = esFavorito(t);
+  return el("button", {
+    type: "button",
+    class: `${clase}${fav ? " activa" : ""}`,
+    textContent: fav ? "★" : "☆",
+    title: fav ? "Quitar de favoritos" : "Guardar en favoritos",
+    "aria-label": fav ? "Quitar de favoritos" : "Guardar en favoritos",
+    "aria-pressed": String(fav),
+    onclick: (ev) => {
+      ev.stopPropagation();
+      alternarFavorito(t);
+    },
+  });
 }
 
 // ---------- Filtros ----------
@@ -254,16 +305,7 @@ $("btn-mas").addEventListener("click", () => {
 
 const GB = 1024 ** 3;
 
-function filtros() {
-  const palabras = $("f-texto").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return {
-    min: parseFloat($("f-min").value),
-    max: parseFloat($("f-max").value),
-    seeds: parseInt($("f-seeds").value, 10),
-    incluir: palabras.filter((w) => !w.startsWith("-")),
-    excluir: palabras.filter((w) => w.startsWith("-") && w.length > 1).map((w) => w.slice(1)),
-  };
-}
+const filtros = () => parseFiltros(filtrosCrudos());
 
 function pasaTamano(t, f) {
   if (!isNaN(f.min) && t.size < f.min * GB) return false;
@@ -273,14 +315,7 @@ function pasaTamano(t, f) {
 
 function filtrar(lista) {
   const f = filtros();
-  return lista.filter((t) => {
-    if (!pasaTamano(t, f)) return false;
-    if (!isNaN(f.seeds) && t.seeders < f.seeds) return false;
-    const n = t.name.toLowerCase();
-    if (f.incluir.some((w) => !n.includes(w))) return false;
-    if (f.excluir.some((w) => n.includes(w))) return false;
-    return true;
-  });
+  return lista.filter((t) => pasaFiltros(t, f));
 }
 
 // ---------- Ordenar ----------
@@ -409,7 +444,7 @@ function pintarGraficas(filtrados) {
 
   const porNivel = NIVELES.map((n) => filtrados.filter((t) => nivel(t) === n).length);
   $("salud-barra").replaceChildren(
-    ...NIVELES.map((n, i) => (porNivel[i] ? el("div", { style: { flex: porNivel[i], background: n.color } }) : null)),
+    ...NIVELES.map((n, i) => (porNivel[i] ? el("div", { style: { flex: porNivel[i], background: n.color } }) : null)).filter(Boolean),
   );
   $("salud-leyenda").replaceChildren(
     ...NIVELES.map((n, i) =>
@@ -581,7 +616,12 @@ function pintarTabla(lista) {
         onclick: () => seleccionar(t),
         ondblclick: () => abrir(t),
       },
-      el("td", { class: "nombre" }, el("b", { textContent: t.name }), sub ? el("small", { textContent: sub }) : null),
+      el(
+        "td",
+        { class: "nombre" },
+        el("b", {}, nuevosVista.has(claveDe(t)) ? el("span", { class: "nuevo", textContent: "Nuevo" }) : null, t.name),
+        sub ? el("small", { textContent: sub }) : null,
+      ),
       el("td", { class: "num mono", textContent: formatoTamano(t.size) }),
       el(
         "td",
@@ -598,7 +638,8 @@ function pintarTabla(lista) {
       el("td", {}, ...t.sources.map((s) => el("span", { class: "chip", textContent: s }))),
       el(
         "td",
-        {},
+        { class: "acciones" },
+        botonEstrella(t),
         el("button", {
           type: "button",
           class: "magnet",
@@ -690,10 +731,14 @@ function pintarDetalle() {
     }),
   );
   $("d-copiar-hash").disabled = !t.info_hash;
+  const fav = esFavorito(t);
+  $("d-favorito").textContent = fav ? "★ En favoritos" : "☆ Guardar en favoritos";
+  $("d-favorito").classList.toggle("activo", fav);
   $("d-abrir").textContent = t.link.startsWith("magnet:") ? "Abrir en el cliente de torrents" : "Descargar .torrent";
 }
 
 $("d-abrir").addEventListener("click", () => actual && abrir(actual));
+$("d-favorito").addEventListener("click", () => actual && alternarFavorito(actual));
 $("d-copiar-magnet").addEventListener("click", () => actual && copiar(actual.link, "Enlace copiado"));
 $("d-copiar-hash").addEventListener("click", () => actual && copiar(actual.info_hash, "Hash copiado"));
 
@@ -736,7 +781,9 @@ function pintarPie() {
 // ---------- Pintar todo ----------
 function pintar() {
   const filtrados = filtrar(resultados);
-  const lista = [...filtrados].sort(comparar);
+  // Al abrir una alerta, sus resultados nuevos van arriba del todo.
+  const esNuevo = (t) => (nuevosVista.has(claveDe(t)) ? 1 : 0);
+  const lista = [...filtrados].sort((a, b) => esNuevo(b) - esNuevo(a) || comparar(a, b));
   const s = $("f-seeds").value;
   document.querySelectorAll("#seeds-rapidos button").forEach((b) => {
     b.classList.toggle("activo", (b.dataset.v === "0" && !s) || b.dataset.v === s);
@@ -749,11 +796,23 @@ function pintar() {
   pintarDetalle();
   pintarPie();
   pintarRecientes();
+  pintarBotonAlerta();
 }
 
 // Mientras se busca, el reloj de "Tiempo de búsqueda" avanza.
 setInterval(() => {
   if (buscando) pintarKpis(filtrar(resultados));
 }, 200);
+
+iniciarBiblioteca({
+  ajustes: () => ajustes,
+  abrir,
+  copiar,
+  aviso,
+  formatoTamano,
+  formatoFecha,
+  cargarBusqueda,
+  repintar: () => pintar(),
+});
 
 pintar();
