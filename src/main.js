@@ -25,10 +25,16 @@ const AJUSTES_POR_DEFECTO = {
   yts: true,
   nyaa: true,
   animetosho: true,
+  torrentgalaxy: true,
+  torrentdownloads: true,
+  bt4g: true,
   archive: true,
   prowlarr: false,
   prowlarr_url: "http://localhost:9696",
   prowlarr_key: "",
+  jackett: false,
+  jackett_url: "http://localhost:9117",
+  jackett_key: "",
 };
 
 // Clave en ajustes -> nombre que usa el núcleo Rust en resultados y errores.
@@ -40,9 +46,15 @@ const FUENTES = [
   ["yts", "YTS"],
   ["nyaa", "Nyaa"],
   ["animetosho", "AnimeTosho"],
+  ["torrentgalaxy", "TorrentGalaxy"],
+  ["torrentdownloads", "TorrentDownloads"],
+  ["bt4g", "BT4G"],
   ["archive", "Internet Archive"],
   ["prowlarr", "Prowlarr"],
+  ["jackett", "Jackett"],
 ];
+// Fuentes que necesitan URL + API key en Ajustes.
+const INDEXADORES = ["prowlarr", "jackett"];
 const CLAVES = FUENTES.map(([k]) => k);
 
 function cargarAjustes() {
@@ -61,17 +73,46 @@ function guardarAjustes() {
 
 function abrirAjustes() {
   for (const f of CLAVES) $(`s-${f}`).checked = ajustes[f];
-  $("s-prowlarr-url").value = ajustes.prowlarr_url;
-  $("s-prowlarr-key").value = ajustes.prowlarr_key;
+  for (const i of INDEXADORES) {
+    $(`s-${i}-url`).value = ajustes[`${i}_url`];
+    $(`s-${i}-key`).value = ajustes[`${i}_key`];
+    $(`s-${i}-estado`).textContent = "";
+  }
   $("ajustes").showModal();
+}
+
+// Botones "Probar conexión" de Prowlarr y Jackett.
+for (const i of INDEXADORES) {
+  $(`s-${i}-probar`).addEventListener("click", async () => {
+    const estado = $(`s-${i}-estado`);
+    estado.className = "estado-prueba";
+    estado.textContent = "Probando…";
+    try {
+      estado.textContent = await invoke("probar_indexador", {
+        tipo: i,
+        url: $(`s-${i}-url`).value.trim(),
+        key: $(`s-${i}-key`).value.trim(),
+      });
+      estado.classList.add("ok");
+      // Si la conexión funciona, se activa la fuente.
+      $(`s-${i}`).checked = true;
+    } catch (err) {
+      estado.textContent = String(err);
+      estado.classList.add("error");
+    }
+  });
 }
 
 $("ajustes").addEventListener("close", () => {
   if ($("ajustes").returnValue !== "ok") return;
   ajustes = {
     ...Object.fromEntries(CLAVES.map((f) => [f, $(`s-${f}`).checked])),
-    prowlarr_url: $("s-prowlarr-url").value.trim(),
-    prowlarr_key: $("s-prowlarr-key").value.trim(),
+    ...Object.fromEntries(
+      INDEXADORES.flatMap((i) => [
+        [`${i}_url`, $(`s-${i}-url`).value.trim()],
+        [`${i}_key`, $(`s-${i}-key`).value.trim()],
+      ]),
+    ),
   };
   guardarAjustes();
   pintar();
@@ -463,7 +504,9 @@ function pintarKpis(filtrados) {
 // ---------- Estado de las fuentes ----------
 function pintarFuentes() {
   const maxMs = Math.max(1, ...stats.map((s) => s.ms));
-  const unicos = (nombre) => resultados.filter((t) => t.sources.length === 1 && t.sources[0] === nombre).length;
+  // Prowlarr y Jackett etiquetan cada resultado como "Prowlarr (indexador)".
+  const unicos = (nombre) =>
+    resultados.filter((t) => t.sources.length === 1 && (t.sources[0] === nombre || t.sources[0].startsWith(`${nombre} (`))).length;
 
   const tarjetas = FUENTES.map(([clave, nombre]) => {
     const st = stats.find((s) => s.source === nombre);
@@ -541,7 +584,7 @@ function pintarFuentes() {
 }
 
 function activar(clave) {
-  if (clave === "prowlarr" && !ajustes.prowlarr_key) {
+  if (INDEXADORES.includes(clave) && !ajustes[`${clave}_key`]) {
     abrirAjustes();
     return;
   }

@@ -186,13 +186,30 @@
         <label><input type="checkbox" id="s-yts" /> YTS (películas)</label>
         <label><input type="checkbox" id="s-nyaa" /> Nyaa (anime, música y manga)</label>
         <label><input type="checkbox" id="s-animetosho" /> AnimeTosho (anime)</label>
+        <label><input type="checkbox" id="s-torrentgalaxy" /> TorrentGalaxy (general, incluye TheRARBG)</label>
+        <label><input type="checkbox" id="s-torrentdownloads" /> TorrentDownloads (general)</label>
+        <label><input type="checkbox" id="s-bt4g" /> BT4G (red DHT, sin seeders)</label>
         <label><input type="checkbox" id="s-archive" /> Internet Archive (contenido libre)</label>
         <label><input type="checkbox" id="s-prowlarr" /> Prowlarr (opcional)</label>
+        <label><input type="checkbox" id="s-jackett" /> Jackett (opcional)</label>
       </fieldset>
       <fieldset>
         <legend>Prowlarr</legend>
-        <label>URL <input type="url" id="s-prowlarr-url" placeholder="http://localhost:9696" /></label>
-        <label>API key <input type="password" id="s-prowlarr-key" placeholder="Ajustes › General › API Key" /></label>
+        <label>URL <input type="text" id="s-prowlarr-url" placeholder="http://localhost:9696" /></label>
+        <label>API key <input type="password" id="s-prowlarr-key" placeholder="Settings › General › API Key" /></label>
+        <div class="fila-prueba">
+          <button type="button" id="s-prowlarr-probar" class="secundario">Probar conexión</button>
+          <span id="s-prowlarr-estado" class="estado-prueba"></span>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Jackett</legend>
+        <label>URL <input type="text" id="s-jackett-url" placeholder="http://localhost:9117" /></label>
+        <label>API key <input type="password" id="s-jackett-key" placeholder="Arriba a la derecha en el panel de Jackett" /></label>
+        <div class="fila-prueba">
+          <button type="button" id="s-jackett-probar" class="secundario">Probar conexión</button>
+          <span id="s-jackett-estado" class="estado-prueba"></span>
+        </div>
       </fieldset>
       <menu>
         <button value="cancel" formnovalidate class="secundario">Cancelar</button>

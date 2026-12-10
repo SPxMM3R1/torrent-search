@@ -55,12 +55,24 @@ pub struct Settings {
     pub nyaa: bool,
     #[serde(default = "yes")]
     pub animetosho: bool,
+    #[serde(default = "yes")]
+    pub torrentgalaxy: bool,
+    #[serde(default = "yes")]
+    pub torrentdownloads: bool,
+    #[serde(default = "yes")]
+    pub bt4g: bool,
     #[serde(default)]
     pub prowlarr: bool,
     #[serde(default)]
     pub prowlarr_url: String,
     #[serde(default)]
     pub prowlarr_key: String,
+    #[serde(default)]
+    pub jackett: bool,
+    #[serde(default)]
+    pub jackett_url: String,
+    #[serde(default)]
+    pub jackett_key: String,
 }
 
 fn yes() -> bool {

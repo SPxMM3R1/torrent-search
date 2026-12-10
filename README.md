@@ -15,9 +15,16 @@ un solo `.exe` de unos 6 MB que usa WebView2 (ya viene en Windows 11).
   - **Torrents-CSV**: índice abierto con millones de torrents y seeders actualizados.
   - **YTS**: películas, en todas sus calidades.
   - **Nyaa** y **AnimeTosho**: anime (Nyaa también música y manga).
+  - **TorrentGalaxy**: índice general; comparte base de datos con TheRARBG (clon de RARBG).
+  - **TorrentDownloads**: índice general con seeders y categorías.
+  - **BT4G**: buscador de la red DHT; encuentra torrents que no están en ningún índice
+    (no da seeders: salen a 0 salvo que otra fuente tenga el mismo torrent).
   - **Internet Archive**: solo contenido libre o de dominio público.
-  - **Prowlarr** (opcional): si lo tienes instalado, pon su URL y API key en Ajustes.
-    Con Prowlarr puedes añadir cientos de indexadores más (1337x, TorrentGalaxy, EZTV, RuTracker…).
+  - **Prowlarr** o **Jackett** (opcionales): si tienes alguno instalado, pon su URL y API key
+    en Ajustes y pulsa "Probar conexión". Así llegas a cientos de indexadores más.
+    Cada resultado indica el indexador del que viene, p. ej. "Prowlarr (EZTV)".
+- EZTV directo no se usa: su web exige la verificación anti-bots de Cloudflare.
+  Sus torrents llegan por Knaben (y por Prowlarr/Jackett si los usas).
 - Los resultados van apareciendo según responde cada fuente; no hay que esperar a la más lenta.
 - Orden "Mejor coincidencia": primero lo que contiene todas las palabras buscadas
   (sin importar acentos, puntos o guiones), y dentro de eso, lo que tiene más seeders.
