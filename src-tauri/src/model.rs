@@ -48,6 +48,8 @@ pub struct Settings {
     #[serde(default = "yes")]
     pub torrentscsv: bool,
     #[serde(default = "yes")]
+    pub x1337: bool,
+    #[serde(default = "yes")]
     pub yts: bool,
     #[serde(default = "yes")]
     pub nyaa: bool,

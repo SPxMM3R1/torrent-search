@@ -40,6 +40,7 @@ fn plan(query: &str, cat: Category, s: &Settings) -> Vec<(&'static str, SourceFu
     }
     add!(s.knaben, "Knaben", |q: String| async move { sources::knaben::search(&q, cat).await });
     add!(s.apibay, "apibay", |q: String| async move { sources::apibay::search(&q, cat).await });
+    add!(s.x1337, "1337x", |q: String| async move { sources::x1337::search(&q, cat).await });
     add!(s.torrentscsv, "Torrents-CSV", |q: String| async move { sources::torrentscsv::search(&q, cat).await });
     add!(
         s.yts && matches!(cat, Category::Todo | Category::Video),

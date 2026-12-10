@@ -8,6 +8,9 @@ un solo `.exe` de unos 6 MB que usa WebView2 (ya viene en Windows 11).
 
 - Busca a la vez (en paralelo) en:
   - **Knaben**: metabuscador que junta muchos índices (hasta 900 resultados por búsqueda).
+    Incluye resultados de 1337x, LimeTorrents, RuTracker, EZTV, YTS y The Pirate Bay.
+  - **1337x** directo: prueba varios espejos a la vez. Si Cloudflare los bloquea,
+    los resultados de 1337x siguen llegando por Knaben.
   - **apibay**: la API de The Pirate Bay.
   - **Torrents-CSV**: índice abierto con millones de torrents y seeders actualizados.
   - **YTS**: películas, en todas sus calidades.

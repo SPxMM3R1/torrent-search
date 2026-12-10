@@ -91,7 +91,9 @@ async fn page(query: &str, cat: Category, from: u32) -> Result<Vec<Torrent>, Str
         "order_direction": "desc",
         "from": from,
         "size": PAGE_SIZE,
-        "hide_unsafe": true,
+        // "unsafe" en Knaben solo significa "índice no verificado por ellos": ocultarlo
+        // quitaba 1337x, LimeTorrents, RuTracker y EZTV (más de la mitad de los resultados).
+        "hide_unsafe": false,
         "hide_xxx": true,
     });
     let cats = categories(cat);
