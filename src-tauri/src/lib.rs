@@ -43,6 +43,11 @@ fn plan(query: &str, cat: Category, s: &Settings) -> Vec<(&'static str, SourceFu
     add!(s.knaben, "Knaben", |q: String| async move { sources::knaben::search(&q, cat).await });
     add!(s.apibay, "apibay", |q: String| async move { sources::apibay::search(&q, cat).await });
     add!(s.x1337, "1337x", |q: String| async move { sources::x1337::search(&q, cat).await });
+    add!(s.torrentgalaxy, "TorrentGalaxy", |q: String| async move { sources::torrentgalaxy::search(&q, cat).await });
+    add!(s.torrentdownloads, "TorrentDownloads", |q: String| async move {
+        sources::torrentdownloads::search(&q, cat).await
+    });
+    add!(s.bt4g, "BT4G", |q: String| async move { sources::bt4g::search(&q, cat).await });
     add!(s.torrentscsv, "Torrents-CSV", |q: String| async move { sources::torrentscsv::search(&q, cat).await });
     add!(
         s.yts && matches!(cat, Category::Todo | Category::Video),
@@ -65,6 +70,10 @@ fn plan(query: &str, cat: Category, s: &Settings) -> Vec<(&'static str, SourceFu
         add!(true, "Prowlarr", |q: String| async move {
             sources::prowlarr::search(&url, &key, &q, cat).await
         });
+    }
+    if s.jackett {
+        let (url, key) = (s.jackett_url.clone(), s.jackett_key.clone());
+        add!(true, "Jackett", |q: String| async move { sources::jackett::search(&url, &key, &q, cat).await });
     }
     v
 }
@@ -191,6 +200,16 @@ async fn buscar(
     SearchResponse { results, errors, stats, kinds }
 }
 
+/// Botón "Probar conexión" de Ajustes: comprueba Prowlarr o Jackett.
+#[tauri::command]
+async fn probar_indexador(tipo: String, url: String, key: String) -> Result<String, String> {
+    match tipo.as_str() {
+        "prowlarr" => sources::prowlarr::test(&url, &key).await,
+        "jackett" => sources::jackett::test(&url, &key).await,
+        _ => Err("tipo desconocido".into()),
+    }
+}
+
 /// Abre un magnet (o un .torrent) con el programa que tenga asignado el sistema,
 /// normalmente qBittorrent.
 #[tauri::command]
@@ -210,7 +229,7 @@ fn abrir_enlace(app: tauri::AppHandle, link: String) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![buscar, abrir_enlace])
+        .invoke_handler(tauri::generate_handler![buscar, abrir_enlace, probar_indexador])
         .run(tauri::generate_context!())
         .expect("error al iniciar la aplicación");
 }

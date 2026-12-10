@@ -4,9 +4,13 @@
 pub mod animetosho;
 pub mod apibay;
 pub mod archive;
+pub mod bt4g;
+pub mod jackett;
 pub mod knaben;
 pub mod nyaa;
 pub mod prowlarr;
+pub mod torrentdownloads;
+pub mod torrentgalaxy;
 pub mod torrentscsv;
 pub mod x1337;
 pub mod yts;
@@ -49,6 +53,29 @@ pub fn describe(e: reqwest::Error) -> String {
     } else {
         e.to_string()
     }
+}
+
+/// Errores típicos de Prowlarr/Jackett, explicados.
+pub fn describe_indexer(e: reqwest::Error) -> String {
+    match e.status().map(|s| s.as_u16()) {
+        Some(401) | Some(403) => "la API key no es correcta".into(),
+        Some(404) => "no se encontró la API en esa URL (revisa el puerto)".into(),
+        _ => describe(e),
+    }
+}
+
+/// Valida la URL y la API key de Prowlarr/Jackett. Acepta "localhost:9696"
+/// sin "http://" y quita la barra final.
+pub fn base_url(url: &str, api_key: &str) -> Result<String, String> {
+    let url = url.trim().trim_end_matches('/');
+    if url.is_empty() || api_key.trim().is_empty() {
+        return Err("falta la URL o la API key en Ajustes".into());
+    }
+    Ok(if url.starts_with("http://") || url.starts_with("https://") {
+        url.to_string()
+    } else {
+        format!("http://{url}")
+    })
 }
 
 /// Convierte "1.4 GiB", "700 MB", "12.3 KiB" a bytes.
@@ -167,6 +194,13 @@ mod tests {
         assert_eq!(parse_iso_date("basura"), 0);
         assert_eq!(parse_rfc2822("Fri, 01 Mar 2024 02:00:00 +0200"), 1709251200);
         assert_eq!(parse_rfc2822("Fri, 01 Mar 2024 00:00:00 -0000"), 1709251200);
+    }
+
+    #[test]
+    fn urls() {
+        assert_eq!(base_url("localhost:9696/", "k").unwrap(), "http://localhost:9696");
+        assert_eq!(base_url("https://pc:9117", "k").unwrap(), "https://pc:9117");
+        assert!(base_url("http://x", " ").is_err());
     }
 
     #[test]

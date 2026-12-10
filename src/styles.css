@@ -254,6 +254,7 @@ tr.sel .chip { background: #243049; color: var(--acento-claro); }
 dialog {
   background: var(--panel); color: var(--texto);
   border: 1px solid var(--linea); border-radius: 12px; padding: 20px; width: min(480px, 92vw);
+  max-height: 90vh; overflow-y: auto;
 }
 dialog::backdrop { background: rgba(0, 0, 0, .55); }
 dialog h2 { font-size: 17px; margin-bottom: 12px; }
@@ -261,6 +262,10 @@ fieldset { border: 1px solid var(--linea); border-radius: 8px; margin: 0 0 12px;
 legend { color: var(--tenue); padding: 0 4px; }
 fieldset label { display: flex; align-items: center; gap: 8px; }
 fieldset input[type="checkbox"] { width: auto; }
+.fila-prueba { display: flex; align-items: center; gap: 10px; }
+.estado-prueba { font-size: 12px; color: var(--tenue); }
+.estado-prueba.ok { color: var(--excelente); }
+.estado-prueba.error { color: var(--error); }
 menu { display: flex; justify-content: flex-end; gap: 8px; margin: 0; padding: 0; }
 menu button { height: 36px; }
 

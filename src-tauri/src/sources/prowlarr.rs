@@ -3,12 +3,12 @@
 
 use serde::Deserialize;
 
-use super::{client, parse_iso_date};
+use super::{base_url, client, parse_iso_date};
 use crate::magnet;
 use crate::model::{Category, Torrent};
 
 /// Categorías Newznab/Torznab que entiende Prowlarr.
-fn categories(cat: Category) -> &'static [u32] {
+pub fn categories(cat: Category) -> &'static [u32] {
     match cat {
         Category::Todo => &[],
         Category::Video => &[2000],
@@ -47,15 +47,12 @@ struct Item {
 }
 
 pub async fn search(
-    base_url: &str,
+    base_url_raw: &str,
     api_key: &str,
     query: &str,
     cat: Category,
 ) -> Result<Vec<Torrent>, String> {
-    if base_url.trim().is_empty() || api_key.trim().is_empty() {
-        return Err("falta la URL o la API key en Ajustes".into());
-    }
-    let url = format!("{}/api/v1/search", base_url.trim().trim_end_matches('/'));
+    let url = format!("{}/api/v1/search", base_url(base_url_raw, api_key)?);
     let mut params: Vec<(&str, String)> = vec![
         ("query", query.to_string()),
         ("type", "search".into()),
@@ -74,7 +71,7 @@ pub async fn search(
         .await
         .map_err(super::describe)?
         .error_for_status()
-        .map_err(super::describe)?
+        .map_err(super::describe_indexer)?
         .json()
         .await
         .map_err(|e| format!("respuesta no válida: {e}"))?;
@@ -109,4 +106,32 @@ pub async fn search(
             })
         })
         .collect())
+}
+
+#[derive(Deserialize)]
+struct Indexer {
+    #[serde(default)]
+    enable: bool,
+}
+
+/// Comprueba la conexión y cuenta los indexadores activos.
+pub async fn test(url: &str, api_key: &str) -> Result<String, String> {
+    let base = base_url(url, api_key)?;
+    let list: Vec<Indexer> = client()
+        .get(format!("{base}/api/v1/indexer"))
+        .header("X-Api-Key", api_key.trim())
+        .send()
+        .await
+        .map_err(super::describe)?
+        .error_for_status()
+        .map_err(super::describe_indexer)?
+        .json()
+        .await
+        .map_err(|e| format!("respuesta no válida (¿es la URL de Prowlarr?): {e}"))?;
+    let n = list.iter().filter(|i| i.enable).count();
+    Ok(match n {
+        0 => "Conectado, pero no tienes indexadores activos en Prowlarr.".into(),
+        1 => "Conectado: 1 indexador activo.".into(),
+        n => format!("Conectado: {n} indexadores activos."),
+    })
 }
