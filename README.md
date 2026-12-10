@@ -32,6 +32,15 @@ un solo `.exe` de unos 6 MB que usa WebView2 (ya viene en Windows 11).
 - Botón **Magnet**: construye el magnet con trackers públicos y lo abre con el
   programa que Windows tenga asignado a los enlaces `magnet:`.
 - Ajustes (⚙): activar o desactivar cada fuente. Se guardan en tu equipo.
+- **Historial** (🕘): todas tus búsquedas, con tipo, número de resultados y fecha.
+  Un clic la repite; se puede filtrar, borrar una a una o vaciar.
+- **Favoritos** (☆): la estrella de cada resultado (o del panel de detalle) lo guarda.
+  Desde la ventana de favoritos se abre el magnet o se copia aunque no hayas buscado.
+- **Alertas** (🔔): tras una búsqueda, pulsa *Avisarme de novedades*. Mientras la app
+  está abierta, la búsqueda se repite sola (cada 15 min a una vez al día, tú eliges)
+  con los filtros que tenías puestos, y si aparece algo nuevo (p. ej. el próximo
+  capítulo de una serie) te llega una notificación de Windows. Al abrir la alerta,
+  lo nuevo sale arriba marcado como **Nuevo**.
 
 ## La forma fácil: descargar el .exe ya compilado
 
